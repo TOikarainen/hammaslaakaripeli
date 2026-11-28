@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Pikku Hammaslääkäri</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hammaslääkäri">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: one screen like a dental chair view — patient + speech bubble on top, the open mouth in the middle, the instrument tray at the bottom. */
+:root{
+  --bg:#dff1ee; --tile:#cde6e1; --ink:#16324a; --ink-soft:#4f687a; --paper:#ffffff;
+  --accent:#ff7457; --accent-deep:#c9472e; --mint:#1fa896; --sun:#ffc23d;
+  --tray-hi:#e4ecf0; --tray:#bccbd3; --tray-deep:#93a8b4;
+  --font:'Baloo 2', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit;color:var(--ink)}
+button:focus-visible{outline:4px solid var(--mint);outline-offset:3px}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;font-family:var(--font);color:var(--ink);
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--tile) 2px,transparent 2px),linear-gradient(90deg,var(--tile) 2px,transparent 2px);
+  background-size:56px 56px}
+
+/* ---------- top bar ---------- */
+#top{display:flex;align-items:center;gap:16px;flex:none;
+  padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:6px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#patient{display:flex;flex-direction:column;align-items:center;flex:none}
+#avatar{width:84px;height:84px;border-radius:50%;background:var(--paper);border:4px solid var(--paper);box-shadow:0 4px 0 var(--tray-deep);overflow:hidden}
+#avatar svg{width:100%;height:100%;display:block}
+#patient.arrive{animation:arrive .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes arrive{from{transform:translateX(-120px) scale(.6);opacity:0}}
+#pname{font-weight:800;font-size:17px;line-height:1.1;margin-top:-10px;background:var(--paper);padding:3px 12px;border-radius:99px;box-shadow:0 2px 0 var(--tray-deep);white-space:nowrap;position:relative}
+#bubble{position:relative;flex:1;min-width:0;background:var(--paper);border-radius:26px;padding:10px 70px 10px 22px;
+  font-size:clamp(17px,2.2vw,25px);font-weight:600;line-height:1.25;box-shadow:0 4px 0 var(--tray-deep);min-height:76px;display:flex;align-items:center;text-wrap:balance}
+#bubble::before{content:"";position:absolute;left:-15px;top:50%;margin-top:-13px;border-style:solid;border-width:13px 16px 13px 0;border-color:transparent var(--paper) transparent transparent}
+#bubble.pop{animation:bpop .3s ease-out}
+@keyframes bpop{40%{transform:scale(1.02)}}
+#repeatBtn{position:absolute;right:10px;top:50%;margin-top:-26px}
+.round{width:52px;height:52px;border-radius:50%;border:0;background:var(--bg);font-size:24px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+#topRight{display:flex;gap:10px;flex:none;align-items:center}
+#albumBtn{width:auto;padding:0 18px;border-radius:99px;font-weight:800;font-size:22px;background:var(--paper);box-shadow:0 4px 0 var(--tray-deep);gap:6px;display:flex}
+#soundBtn{background:var(--paper);box-shadow:0 4px 0 var(--tray-deep)}
+
+/* ---------- stage ---------- */
+#stage{flex:1;min-height:0;display:flex;gap:14px;padding-block:4px 8px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#mouthWrap{flex:1;min-width:0;min-height:0;position:relative}
+#mouth{width:100%;height:100%;display:block;touch-action:none}
+#mouth.xray{filter:grayscale(1) invert(1) contrast(1.4) brightness(.95)}
+#mouth.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+#xrayLabel{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#0e1c2b;color:#bfe3ff;font-weight:800;letter-spacing:.2em;padding:4px 18px;border-radius:99px;font-size:20px;pointer-events:none}
+#chart{flex:none;width:250px;align-self:center;background:var(--paper);border-radius:24px;padding:12px 14px 14px;box-shadow:0 4px 0 var(--tray-deep);max-height:100%;overflow:auto}
+#chart h2{margin:0 0 8px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:800}
+#chartList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#chartList li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:16px;background:var(--bg);cursor:pointer}
+#chartList li.done{opacity:.55}
+#chartList li.done .lbl::after{content:" ✓";color:var(--mint)}
+#chartList .lbl{font-weight:700;font-size:17px;line-height:1.1}
+#chartList .sub{font-size:14px;color:var(--ink-soft);font-weight:600;font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.st{width:36px;height:36px;border-radius:11px;background:var(--paper);display:grid;place-items:center;position:relative}
+.st svg{width:30px;height:30px;display:block}
+.st.ok{opacity:.45}
+.st.ok::after{content:"✓";position:absolute;right:-4px;bottom:-8px;font-weight:800;color:var(--mint);font-size:17px}
+.st.now{box-shadow:0 0 0 3px var(--accent)}
+.arrow{font-size:12px;color:var(--ink-soft)}
+@media (orientation:portrait){
+  #stage{flex-direction:column}
+  #chart{width:auto;align-self:stretch;max-height:32%}
+  #chartList{flex-direction:row;flex-wrap:wrap}
+}
+
+/* ---------- instrument tray ---------- */
+#tray{flex:none;display:flex;justify-content:center;gap:clamp(4px,.8vw,10px);
+  padding-top:14px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(var(--tray-hi),var(--tray));border-top:4px solid var(--paper);box-shadow:inset 0 8px 12px rgba(22,50,74,.10)}
+.tool{flex:0 1 94px;min-width:0;border:0;background:var(--paper);border-radius:18px;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;
+  font-weight:700;font-size:clamp(11px,1.35vw,15px);line-height:1.05;box-shadow:0 5px 0 var(--tray-deep);transition:transform .15s,box-shadow .15s;cursor:pointer;touch-action:manipulation}
+.tool svg{width:100%;max-width:66px;height:auto;aspect-ratio:1;display:block;pointer-events:none}
+.tool span{padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tool[aria-pressed="true"]{transform:translateY(-10px);box-shadow:0 5px 0 var(--accent-deep),0 0 0 4px var(--accent)}
+.tool.hint{animation:hop .8s ease-in-out infinite;box-shadow:0 5px 0 var(--mint),0 0 0 5px var(--mint),0 0 24px 8px rgba(31,168,150,.55)}
+@keyframes hop{50%{transform:translateY(-16px)}}
+
+/* ---------- held instrument ---------- */
+#cursor{position:fixed;left:0;top:0;width:120px;height:120px;pointer-events:none;z-index:50;filter:drop-shadow(3px 6px 4px rgba(0,0,0,.3))}
+#cursor svg{width:100%;height:100%;display:block}
+#cursor.buzz svg{animation:buzz .06s linear infinite}
+@keyframes buzz{50%{transform:translate(1.5px,-1.5px)}}
+#ring{position:fixed;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;pointer-events:none;z-index:49}
+#ring circle{fill:none;stroke-width:9}
+
+/* svg effects */
+.spark{transform-box:fill-box;transform-origin:center;animation:spark .8s ease-out forwards;pointer-events:none}
+@keyframes spark{0%{transform:scale(0);opacity:1}40%{transform:scale(1.2);opacity:1}100%{transform:scale(.3) rotate(90deg);opacity:0}}
+.hintring{fill:none;stroke:#1fa896;stroke-width:7;stroke-dasharray:16 10;transform-box:fill-box;transform-origin:center;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.pocket{transform-box:fill-box;transform-origin:center;animation:throb 1.2s ease-in-out infinite}
+@keyframes throb{50%{transform:scale(1.1)}}
+
+/* ---------- screens ---------- */
+.screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(22,50,74,.55);
+  padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-family:var(--font)}
+.card{background:var(--paper);border-radius:36px;padding:26px 32px 30px;text-align:center;max-width:640px;width:100%;box-shadow:0 10px 0 var(--tray-deep);max-height:100%;overflow:auto;
+  display:flex;flex-direction:column;align-items:center;gap:10px;animation:cardIn .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes cardIn{from{transform:scale(.7);opacity:0}}
+.card h1{margin:0;font-size:clamp(36px,6vw,60px);line-height:1;font-weight:800;text-wrap:balance}
+.card h1 em{font-style:normal;color:var(--mint)}
+.card p{margin:0;font-size:clamp(17px,2.2vw,22px);line-height:1.3;max-width:34ch;text-wrap:balance}
+.card .small{font-size:15px;color:var(--ink-soft);max-width:44ch}
+.btn{font-size:clamp(22px,3vw,30px);font-weight:800;border:0;border-radius:99px;padding:12px 40px 10px;background:var(--accent);color:var(--paper);box-shadow:0 6px 0 var(--accent-deep);cursor:pointer;touch-action:manipulation;margin-top:6px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-deep)}
+.btn.ghost{background:var(--bg);color:var(--ink);box-shadow:0 6px 0 var(--tray-deep);font-size:20px;padding:8px 26px 6px}
+#startScreen{background:var(--mint)}
+#mascot{width:min(200px,30vh);height:auto}
+#mascot .bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+.stars{font-size:54px;letter-spacing:.08em;line-height:1}
+.stars .on{color:var(--sun);text-shadow:0 3px 0 #d39a12}
+.stars .off{color:#dbe3e7}
+.sticker{font-size:84px;line-height:1;animation:stick 1s cubic-bezier(.3,1.8,.5,1) .4s both}
+@keyframes stick{from{transform:scale(0) rotate(-40deg)}}
+.tip{background:var(--bg);border-radius:20px;padding:10px 18px;font-size:19px;font-weight:600;max-width:36ch}
+.tip b{color:var(--mint)}
+#doneAvatar{width:130px;height:130px;border-radius:50%;background:var(--bg);overflow:hidden}
+#doneAvatar svg{width:100%;height:100%}
+#albumGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;width:100%;font-size:46px;max-height:46vh;overflow:auto;padding:6px}
+#albumGrid span{background:var(--bg);border-radius:16px;aspect-ratio:1;display:grid;place-items:center}
+.conf{position:fixed;top:-20px;width:14px;height:20px;border-radius:3px;z-index:120;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header id="top">
+    <div id="patient"><div id="avatar"></div><div id="pname">&nbsp;</div></div>
+    <div id="bubble"><span id="bubbleText">Tervetuloa vastaanotolle!</span><button id="repeatBtn" class="round" aria-label="Kuuntele uudelleen">🔊</button></div>
+    <div id="topRight">
+      <button id="albumBtn" class="round" aria-label="Tarra-albumi">⭐ <span id="starCount">0</span></button>
+      <button id="soundBtn" class="round" aria-label="Ääni päälle tai pois">🔈</button>
+    </div>
+  </header>
+  <main id="stage">
+    <div id="mouthWrap">
+      <svg id="mouth" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="Potilaan suu"></svg>
+      <div id="xrayLabel" hidden>RÖNTGEN</div>
+    </div>
+    <aside id="chart"><h2>Hoitolista</h2><ul id="chartList"></ul></aside>
+  </main>
+  <nav id="tray" aria-label="Instrumentit"></nav>
+</div>
+<div id="cursor" hidden></div>
+<div id="ring" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,.85)"/><circle id="ringArc" cx="50" cy="50" r="40" stroke="#1fa896" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251" transform="rotate(-90 50 50)"/></svg></div>
+
+<div id="startScreen" class="screen">
+  <div class="card">
+    <svg id="mascot" viewBox="0 0 200 200" aria-hidden="true">
+      <g class="bob">
+        <path d="M100 30c-22 0-30-12-52-6-26 7-30 40-22 66 6 20 10 40 14 62 3 18 10 30 20 30 14 0 14-34 22-46 6-9 12-9 18 0 8 12 8 46 22 46 10 0 17-12 20-30 4-22 8-42 14-62 8-26 4-59-22-66-22-6-30 6-54 6z" fill="#fff" stroke="#16324a" stroke-width="6" stroke-linejoin="round"/>
+        <circle cx="76" cy="84" r="8" fill="#16324a"/><circle cx="124" cy="84" r="8" fill="#16324a"/>
+        <circle cx="79" cy="81" r="3" fill="#fff"/><circle cx="127" cy="81" r="3" fill="#fff"/>
+        <path d="M80 106q20 20 40 0" stroke="#16324a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="62" cy="104" r="8" fill="#ff9aa2" opacity=".6"/><circle cx="138" cy="104" r="8" fill="#ff9aa2" opacity=".6"/>
+        <path d="M150 40l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#ffc23d"/>
+      </g>
+    </svg>
+    <h1>Pikku <em>Hammas&shy;lääkäri</em></h1>
+    <p>Potilaat odottavat! Tutki hampaat, hoida ne oikeilla välineillä ja kerää tarroja.</p>
+    <button id="startBtn" class="btn">Aloita vastaanotto</button>
+    <p class="small" id="startInfo">Peli puhuu suomea, joten laita ääni päälle. Paras iPadilla vaakatasossa.</p>
+  </div>
+</div>
+
+<div id="doneScreen" class="screen" hidden>
+  <div class="card">
+    <div id="doneAvatar"></div>
+    <h1>Kiitos, <em>hammaslääkäri!</em></h1>
+    <div class="stars" id="doneStars"></div>
+    <p id="doneText">Sait tarran!</p>
+    <div class="sticker" id="doneSticker">🦷</div>
+    <div class="tip" id="doneTip"></div>
+    <button id="nextBtn" class="btn">Uusi potilas ➜</button>
+  </div>
+</div>
+
+<div id="albumScreen" class="screen" hidden>
+  <div class="card">
+    <h1>Tarra-albumi</h1>
+    <p id="albumText"></p>
+    <div id="albumGrid"></div>
+    <button id="albumClose" class="btn ghost">Sulje</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= INSTRUMENTS ================= */
+const TOOLS=[
+ {id:'peili',   name:'Peili',    say:'Peili. Sillä tutkitaan hampaat.', mode:'exam'},
+ {id:'rontgen', name:'Röntgen',  say:'Röntgen. Kuva näyttää, mitä hampaan sisällä on.', mode:'tap'},
+ {id:'kaavin',  name:'Kaavin',   say:'Hammaskiven poistaja. Sillä raaputetaan hammaskivi pois.', mode:'rub', need:650, sound:'scrape'},
+ {id:'ruisku',  name:'Puudutus', say:'Puudutusruisku. Puudutus tekee hampaasta tunnottoman, niin ettei satu.', mode:'hold', need:1.1},
+ {id:'pora',    name:'Pora',     say:'Pora. Sillä porataan reikä puhtaaksi.', mode:'hold', need:1.9, sound:'drill'},
+ {id:'imu',     name:'Imu',      say:'Imu. Se imee veden ja syljen pois suusta.', mode:'hold', need:1.0, sound:'suction'},
+ {id:'paikka',  name:'Paikka',   say:'Paikka-aine. Sillä täytetään reikä.', mode:'hold', need:1.1},
+ {id:'valo',    name:'Valo',     say:'Sininen valo. Se kovettaa paikan.', mode:'hold', need:1.6, sound:'light'},
+ {id:'pihdit',  name:'Pihdit',   say:'Pihdit. Niillä poistetaan huono hammas.', mode:'hold', need:1.7},
+ {id:'huuhtelu',name:'Huuhtelu', say:'Huuhtelu. Se puhdistaa tulehtuneen ientaskun.', mode:'hold', need:1.4, sound:'water'},
+ {id:'harja',   name:'Harja',    say:'Hammasharja. Lopuksi hampaat harjataan kiiltäviksi.', mode:'rub', need:2200, sound:'brush'},
+];
+const TOOL={};TOOLS.forEach(t=>TOOL[t.id]=t);
+
+// Icons are drawn horizontally with the working tip on the left, then rotated 45° so the tip points up-left.
+const ICONS={
+ peili:{tip:[14,32],g:'<rect x="24" y="29" width="36" height="6" rx="3" fill="#8d9aa8"/><rect x="40" y="28" width="18" height="8" rx="4" fill="#6f7d8c"/><circle cx="14" cy="32" r="12" fill="#dff3fb" stroke="#75828f" stroke-width="3"/><path d="M8 28q4-5 9-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'},
+ rontgen:{rot:false,tip:[32,32],g:'<rect x="6" y="12" width="52" height="40" rx="6" fill="#1f3550"/><rect x="10" y="16" width="44" height="32" rx="3" fill="#2d4c70"/><path d="M24 22q8-4 16 0q3 8-1 14l-2 8q-2 3-4 0l-1-6-1 6q-2 3-4 0l-2-8q-4-6-1-14z" fill="#e8f4ff"/><circle cx="35" cy="27" r="2.6" fill="#ffb347"/>'},
+ kaavin:{tip:[5,25],g:'<path d="M25 32H10Q4 32 5 25" stroke="#9aa6b2" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="24" y="27" width="36" height="10" rx="5" fill="#4f8de8"/><path d="M32 27v10M37 27v10M42 27v10M47 27v10" stroke="#3a6fbf" stroke-width="2"/>'},
+ ruisku:{tip:[2,32],g:'<line x1="2" y1="32" x2="16" y2="32" stroke="#8e9aa6" stroke-width="2.5" stroke-linecap="round"/><rect x="16" y="24" width="30" height="16" rx="3" fill="#f3f8ff" stroke="#8aa0b4" stroke-width="2"/><rect x="18" y="27" width="17" height="10" rx="1" fill="#b998ef"/><path d="M22 24v4M28 24v4M34 24v4" stroke="#8aa0b4" stroke-width="1.5"/><rect x="46" y="29.5" width="10" height="5" fill="#9aa6b2"/><rect x="56" y="22" width="5" height="20" rx="2" fill="#6f7d8c"/>'},
+ pora:{tip:[1,32],g:'<line x1="1" y1="32" x2="8" y2="32" stroke="#59636e" stroke-width="3" stroke-linecap="round"/><circle cx="11" cy="32" r="6" fill="#c7d0d8" stroke="#8a96a2" stroke-width="2"/><rect x="15" y="27" width="45" height="10" rx="5" fill="#eef2f5" stroke="#8a96a2" stroke-width="2"/><rect x="40" y="27" width="5" height="10" fill="#3f8be0"/>'},
+ imu:{tip:[4,32],g:'<path d="M24 32C40 32 44 50 62 50" stroke="#69c2a0" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="3" y="27" width="24" height="10" rx="5" fill="#fff" stroke="#9aa6b2" stroke-width="2"/><circle cx="6.5" cy="32" r="2" fill="#9aa6b2"/>'},
+ paikka:{tip:[8,32],g:'<line x1="13" y1="32" x2="30" y2="32" stroke="#9aa6b2" stroke-width="3" stroke-linecap="round"/><rect x="30" y="28" width="30" height="8" rx="4" fill="#f4a63c"/><ellipse cx="8" cy="32" rx="7" ry="6" fill="#fff" stroke="#aab6c0" stroke-width="2"/>'},
+ valo:{tip:[6,32],g:'<circle cx="6" cy="32" r="10" fill="#57a8ff" opacity=".45"/><rect x="5" y="28" width="14" height="8" rx="2" fill="#2f74d0"/><rect x="18" y="25" width="42" height="14" rx="7" fill="#fff" stroke="#8a96a2" stroke-width="2"/><circle cx="40" cy="32" r="3" fill="#2f74d0"/>'},
+ pihdit:{tip:[3,32],g:'<path d="M3 30L24 32M3 34L24 32" stroke="#7d8996" stroke-width="5" stroke-linecap="round"/><path d="M24 32L60 22M24 32L60 42" stroke="#9aa6b2" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="32" r="4.5" fill="#5c6875"/>'},
+ huuhtelu:{tip:[3,32],g:'<path d="M3 32H14" stroke="#8e9aa6" stroke-width="3" stroke-linecap="round"/><rect x="14" y="23" width="34" height="18" rx="5" fill="#e6f8ff" stroke="#3a98c8" stroke-width="2"/><rect x="16" y="26" width="22" height="12" rx="2" fill="#53d0e6"/><circle cx="22" cy="30" r="1.6" fill="#fff"/><circle cx="29" cy="34" r="1.3" fill="#fff"/><rect x="48" y="29" width="8" height="6" fill="#9aa6b2"/><rect x="56" y="22" width="5" height="20" rx="2" fill="#3a98c8"/>'},
+ harja:{tip:[13,26],g:'<rect x="22" y="29" width="38" height="7" rx="3.5" fill="#ff6f9a"/><rect x="4" y="28" width="20" height="8" rx="3" fill="#fff" stroke="#9aa6b2" stroke-width="1.5"/><path d="M6 27v-7M10 27v-7M14 27v-7M18 27v-7M22 27v-7" stroke="#4cc3f0" stroke-width="3" stroke-linecap="round"/>'},
+};
+function iconSVG(id){const ic=ICONS[id];const inner=ic.rot===false?ic.g:'<g transform="rotate(45 32 32)">'+ic.g+'</g>';return '<svg viewBox="0 0 64 64" aria-hidden="true">'+inner+'</svg>'}
+function tipOf(id){const ic=ICONS[id];if(ic.rot===false)return ic.tip;const c=Math.SQRT1_2,x=ic.tip[0]-32,y=ic.tip[1]-32;return[32+x*c-y*c,32+x*c+y*c]}
+
+/* ================= TEXTS ================= */
+const NEED_MSG={
+ ruisku:'Ensin hammas puudutetaan ruiskulla, ettei satu.',
+ pora:'Nyt reikä porataan puhtaaksi poralla.',
+ imu:'Nyt vesi imetään pois imulla.',
+ paikka:'Nyt reikään laitetaan paikka-ainetta.',
+ valo:'Nyt paikka kovetetaan sinisellä valolla.',
+ pihdit:'Nyt huono hammas poistetaan pihdeillä.',
+ kaavin:'Tässä on hammaskiveä. Raaputa se pois kaapimella.',
+ huuhtelu:'Ien on tulehtunut. Puhdista ientasku huuhtelulla.',
+};
+const AFTER={
+ ruisku:'Hammas on puudutettu.',
+ pora:'Reikä on porattu puhtaaksi.',
+ imu:'Vesi on imetty pois.',
+ paikka:'Paikka on laitettu, mutta se on vielä pehmeä.',
+ valo:'Paikka on kova ja valmis!',
+ pihdit:'Huono hammas on poistettu!',
+ kaavin:'Hammaskivi on poistettu!',
+ huuhtelu:'Ientasku on puhdas. Nyt ien paranee!',
+};
+const LABEL={tartar:'Hammaskivi',cavity:'Reikä hampaassa',extraction:'Huono hammas',gum:'Tulehtunut ien'};
+const STEPS={tartar:['kaavin'],cavity:['ruisku','pora','imu','paikka','valo'],extraction:['ruisku','pihdit'],gum:['huuhtelu']};
+const PRAISE=['Hienoa!','Loistavaa!','Hyvin tehty!','Mahtavaa!','Taitavaa!'];
+const TIPS=[
+ 'Harjaa hampaat kaksi kertaa päivässä, aamulla ja illalla.',
+ 'Käytä fluorihammastahnaa. Se tekee hampaista vahvat.',
+ 'Herkkuja vain karkkipäivänä. Sokeri tekee hampaisiin reikiä.',
+ 'Harjaa hampaita kaksi minuuttia kerrallaan.',
+ 'Juo janoon vettä. Mehu ja limsa ovat hampaille pahaksi.',
+ 'Pyydä aikuista tarkistamaan iltaharjaus.',
+ 'Hammaslanka puhdistaa hampaiden välit.',
+ 'Ksylitolipastilli ruoan jälkeen suojaa hampaita.',
+ 'Vaihda hammasharja uuteen, kun harjakset menevät rumiksi.',
+];
+const STICKERS=['🦷','🦄','🚀','🐬','🦖','🌈','🐱','🐶','🍓','⚽','🦊','🐢','🌟','🐧','🎈','🦋','🐙','🦁','🍉','🚒'];
+
+/* ================= SAVE ================= */
+let SAVE={patients:0,stickers:[]};
+try{const s=JSON.parse(localStorage.getItem('pikkuHammaslaakari')||'null');if(s&&Array.isArray(s.stickers))SAVE=s}catch(e){}
+function persist(){try{localStorage.setItem('pikkuHammaslaakari',JSON.stringify(SAVE))}catch(e){}}
+
+/* ================= AUDIO ================= */
+let soundOn=true,AC=null,NOISE=null;
+function ac(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)()}if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function noiseBuf(){if(NOISE)return NOISE;const c=ac(),b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NOISE=b;return b}
+function tone(f,dur,o){o=o||{};if(!soundOn)return;const c=ac();if(!c)return;const t=c.currentTime+(o.delay||0);const os=c.createOscillator(),g=c.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(o.vol||.2,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);os.connect(g);g.connect(c.destination);os.start(t);os.stop(t+dur+.05)}
+const SFX={
+ click:()=>tone(660,.07,{vol:.08,type:'triangle'}),
+ step:()=>tone(1400,.05,{vol:.04,type:'triangle'}),
+ found:()=>{tone(700,.12,{vol:.1,type:'triangle'});tone(1050,.18,{vol:.1,type:'triangle',delay:.08})},
+ ding:()=>{tone(988,.2,{vol:.14});tone(1319,.35,{vol:.14,delay:.1})},
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,{vol:.13,type:'triangle',delay:i*.12})),
+ pop:()=>tone(420,.2,{to:90,vol:.25,type:'triangle'}),
+ oops:()=>tone(320,.28,{to:170,vol:.14,type:'triangle'}),
+ xray:()=>{tone(1200,.08,{vol:.08,type:'square'});tone(1200,.08,{vol:.08,type:'square',delay:.16});tone(250,1.1,{to:900,vol:.05,type:'sawtooth',delay:.3})},
+};
+const loops={};
+function makeLoop(kind){
+ const c=ac();if(!c)return null;const g=c.createGain();g.gain.value=0;g.connect(c.destination);let src=[],base=.1;
+ if(kind==='drill'){const o1=c.createOscillator();o1.type='sawtooth';o1.frequency.value=1250;const o2=c.createOscillator();o2.type='square';o2.frequency.value=2480;const og=c.createGain();og.gain.value=.4;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3600;o1.connect(lp);o2.connect(og);og.connect(lp);lp.connect(g);src=[o1,o2];base=.07}
+ else if(kind==='light'){const o=c.createOscillator();o.type='sine';o.frequency.value=520;o.connect(g);src=[o];base=.05}
+ else{const n=c.createBufferSource();n.buffer=noiseBuf();n.loop=true;const f=c.createBiquadFilter();
+  if(kind==='suction'){f.type='bandpass';f.frequency.value=700;f.Q.value=.6;base=.32}
+  else if(kind==='scrape'){f.type='bandpass';f.frequency.value=2600;f.Q.value=4;base=.5}
+  else if(kind==='brush'){f.type='highpass';f.frequency.value=3500;base=.18}
+  else{f.type='lowpass';f.frequency.value=900;base=.25}
+  n.connect(f);f.connect(g);src=[n]}
+ src.forEach(s=>s.start());return{g,src,base};
+}
+function syncLoops(want){
+ const c=AC;for(const k in loops){if(!(k in want)||!soundOn){const L=loops[k];delete loops[k];if(c){L.g.gain.setTargetAtTime(0,c.currentTime,.04);setTimeout(()=>L.src.forEach(s=>{try{s.stop()}catch(e){}}),300)}}}
+ if(!soundOn)return;
+ for(const k in want){if(!loops[k]){const L=makeLoop(k);if(!L)continue;loops[k]=L}const L=loops[k];L.g.gain.setTargetAtTime(L.base*want[k],c.currentTime,.04)}
+}
+// Speech (Finnish voice if the device has one, e.g. "Satu" on iPad)
+let fiVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();fiVoice=v.find(x=>/^fi/i.test(x.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text){
+ if(!soundOn||!('speechSynthesis' in window))return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?:'-]/gu,''));u.lang='fi-FI';if(fiVoice)u.voice=fiVoice;u.rate=.95;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+
+/* ================= UI HELPERS ================= */
+const svg=$('#mouth'),bubbleText=$('#bubbleText'),bubble=$('#bubble');
+let lastSay='',lastSayAt=0;
+function say(text,opt){
+ opt=opt||{};const now=performance.now();
+ if(text===lastSay&&now-lastSayAt<2500&&!opt.force)return;
+ lastSay=text;lastSayAt=now;bubbleText.textContent=text;
+ bubble.classList.remove('pop');void bubble.offsetWidth;bubble.classList.add('pop');
+ if(opt.speak!==false)speak(text);
+}
+$('#repeatBtn').addEventListener('click',()=>{SFX.click();speak(lastSay)});
+$('#soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?'🔈':'🔇';if(!soundOn){try{speechSynthesis.cancel()}catch(e){}syncLoops({})}else{ac();SFX.click()}});
+
+/* ================= PATIENTS ================= */
+const KIDS=[['Aino','tails'],['Eetu','short'],['Helmi','tails'],['Onni','short'],['Lilja','long'],['Väinö','short'],['Sofia','long'],['Leo','short'],['Aada','tails'],['Elias','short'],['Venla','long'],['Eino','short'],['Pihla','tails'],['Toivo','short'],['Iida','long'],['Niilo','short']];
+const ADULTS=[['Mummo Maija','elder'],['Pappa Pentti','elderm'],['Täti Tiina','long'],['Setä Sami','short']];
+const SKINS=[['#f9d9bf','#e27f7c'],['#f1c58e','#d9736a'],['#dba476','#c0605a'],['#a96c46','#93463f'],['#6f452b','#6a2f2c']];
+const HAIRS=['#3b2a1e','#7a4a24','#e0b04a','#c2512a','#1f1f24','#9a6b3c'];
+
+function avatarSVG(P,mood){
+ const s=P.skin,h=P.hair,ink='#2a1c14';let back='',top='',extra='',eyes,mouth,brows='';
+ if(P.style==='long')back=`<path d="M16 54q0-40 34-40t34 40v36H16z" fill="${h}"/>`;
+ if(P.style==='tails')back=`<circle cx="14" cy="56" r="11" fill="${h}"/><circle cx="86" cy="56" r="11" fill="${h}"/>`;
+ if(P.style==='elder'||P.style==='elderm'){top=`<circle cx="20" cy="44" r="10" fill="${h}"/><circle cx="80" cy="44" r="10" fill="${h}"/>`+(P.style==='elder'?`<circle cx="50" cy="20" r="14" fill="${h}"/><path d="M22 40q4-22 28-22t28 22q-14-8-28-8t-28 8z" fill="${h}"/>`:'');
+  extra=`<g fill="none" stroke="#5a4a3a" stroke-width="2.5"><circle cx="38" cy="51" r="9"/><circle cx="62" cy="51" r="9"/><path d="M47 51h6"/></g>`}
+ else top=`<path d="M16 52q0-38 34-38t34 38q-8-16-22-18q-12 8-30 4q-12 2-16 14z" fill="${h}"/>`;
+ if(mood==='happy'){eyes=`<path d="M33 52q5-7 10 0M57 52q5-7 10 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;mouth=`<path d="M36 64q14 17 28 0z" fill="#8a2234"/><path d="M39 65.5h22" stroke="#fff" stroke-width="3.5"/>`}
+ else if(mood==='ouch'){eyes=`<path d="M33 46l9 5-9 5M67 46l-9 5 9 5" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;mouth=`<ellipse cx="50" cy="70" rx="8" ry="9" fill="#8a2234"/>`;brows=`<path d="M60 36l8 3M32 39l8-3" stroke="${ink}" stroke-width="2" stroke-linecap="round"/><path d="M82 30q3 6 0 9q-3-3 0-9z" fill="#7fc8ff"/>`}
+ else{eyes=`<circle cx="38" cy="52" r="4.5" fill="${ink}"/><circle cx="62" cy="52" r="4.5" fill="${ink}"/><circle cx="39.5" cy="50.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="50.5" r="1.5" fill="#fff"/>`;brows=`<path d="M31 44l11-4M69 44l-11-4" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;mouth=`<path d="M40 69q5-4 10 0t10 0" stroke="#8a2234" stroke-width="3" fill="none" stroke-linecap="round"/>`}
+ return `<svg viewBox="0 0 100 100">${back}<circle cx="50" cy="56" r="34" fill="${s}"/><circle cx="29" cy="64" r="6" fill="#ff8a8a" opacity=".45"/><circle cx="71" cy="64" r="6" fill="#ff8a8a" opacity=".45"/>${top}${brows}${eyes}${extra}${mouth}</svg>`;
+}
+
+/* ================= MOUTH GEOMETRY ================= */
+const WID=[54,60,66,74,74,66,60,54],GAP=5;
+let T=[];
+function geom(){
+ const out=[],total=WID.reduce((a,b)=>a+b)+GAP*7;
+ ['up','down'].forEach(row=>{let x=500-total/2;WID.forEach(w=>{const cx=x+w/2,t=(cx-500)/(total/2),at=Math.abs(t);let o;
+  if(row==='up'){const gy=150+t*t*55,h=105-at*25;o={row,x,w,cx,gy,h,top:gy,bot:gy+h,cy:gy+h/2,fy:gy+h*.58,ty:gy+22}}
+  else{const gy=470-t*t*55,h=90-at*20;o={row,x,w,cx,gy,h,top:gy-h,bot:gy,cy:gy-h/2,fy:gy-h*.58,ty:gy-22}}
+  out.push(o);x+=w+GAP})});
+ return out;
+}
+function toothPath(o){const r=14,{x,w}=o;
+ if(o.row==='up')return `M${x},${o.gy-14}H${x+w}V${o.bot-r}Q${x+w},${o.bot} ${x+w-r},${o.bot}H${x+r}Q${x},${o.bot} ${x},${o.bot-r}Z`;
+ return `M${x},${o.gy+14}H${x+w}V${o.top+r}Q${x+w},${o.top} ${x+w-r},${o.top}H${x+r}Q${x},${o.top} ${x},${o.top+r}Z`}
+function ellPath(cx,cy,rx,ry){return `M${cx-rx},${cy}a${rx},${ry} 0 1,0 ${2*rx},0a${rx},${ry} 0 1,0 ${-2*rx},0`}
+
+let hintLayer,fxLayer;
+function buildMouth(P){
+ svg.innerHTML='';T=geom();
+ const defs=el('defs',{},svg);
+ defs.innerHTML=`<clipPath id="mclip"><ellipse cx="500" cy="310" rx="380" ry="230"/></clipPath>
+ <linearGradient id="enamel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe9da"/></linearGradient>
+ <linearGradient id="numbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f4ff"/><stop offset="1" stop-color="#a9d3ff"/></linearGradient>
+ <linearGradient id="badG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59a6c"/><stop offset="1" stop-color="#7d6440"/></linearGradient>
+ <radialGradient id="lamp" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`;
+ el('rect',{x:0,y:0,width:1000,height:620,rx:60,fill:P.skin},svg);
+ el('circle',{cx:70,cy:360,r:70,fill:'#ff8a8a',opacity:.22},svg);el('circle',{cx:930,cy:360,r:70,fill:'#ff8a8a',opacity:.22},svg);
+ el('path',{d:'M440 0q20 26 60 26t60-26',fill:'none',stroke:'rgba(0,0,0,.12)','stroke-width':6,'stroke-linecap':'round'},svg);
+ const inner=el('g',{'clip-path':'url(#mclip)'},svg);
+ el('ellipse',{cx:500,cy:310,rx:380,ry:230,fill:'#5b1424'},inner);
+ el('ellipse',{cx:500,cy:300,rx:190,ry:110,fill:'#3a0b16'},inner);
+ el('path',{d:'M486 200q14 40 28 0',fill:'#e86a7a'},inner);
+ el('ellipse',{cx:500,cy:450,rx:250,ry:100,fill:'#e7707f'},inner);
+ el('path',{d:'M500 380V480',stroke:'#cf5868','stroke-width':5,fill:'none','stroke-linecap':'round'},inner);
+ const upT=el('g',{},inner);
+ // upper gum with scallops over each tooth
+ let d=`M90 40L90 ${T[0].gy+18}`;for(let i=0;i<8;i++){const o=T[i];d+=`L${o.x} ${o.gy+18}Q${o.cx} ${o.gy-14} ${o.x+o.w} ${o.gy+18}`}d+=`L910 ${T[7].gy+18}L910 40Z`;
+ el('path',{d,fill:'#f48aa0',stroke:'#d9677f','stroke-width':3},inner);
+ const upP=el('g',{},inner);
+ const loT=el('g',{},inner);
+ d=`M90 590L90 ${T[8].gy-18}`;for(let i=8;i<16;i++){const o=T[i];d+=`L${o.x} ${o.gy-18}Q${o.cx} ${o.gy+14} ${o.x+o.w} ${o.gy-18}`}d+=`L910 ${T[15].gy-18}L910 590Z`;
+ el('path',{d,fill:'#f48aa0',stroke:'#d9677f','stroke-width':3},inner);
+ const loP=el('g',{},inner);
+ T.forEach((o,i)=>buildTooth(o,o.row==='up'?upT:loT,o.row==='up'?upP:loP));
+ el('ellipse',{cx:500,cy:310,rx:380,ry:230,fill:'url(#lamp)','pointer-events':'none'},inner);
+ // lips
+ el('path',{d:ellPath(500,310,445,288)+ellPath(500,310,380,230),'fill-rule':'evenodd',fill:P.lip},svg);
+ el('path',{d:'M330 560q170 26 340 0',fill:'none',stroke:'#fff','stroke-opacity':.28,'stroke-width':10,'stroke-linecap':'round'},svg);
+ el('path',{d:'M380 50q120-16 240 0',fill:'none',stroke:'#fff','stroke-opacity':.2,'stroke-width':8,'stroke-linecap':'round'},svg);
+ hintLayer=el('g',{'pointer-events':'none'},svg);
+ fxLayer=el('g',{'pointer-events':'none'},svg);
+}
+function buildTooth(o,tg,pg){
+ const g=el('g',{},tg);o.g=g;
+ o.base=el('path',{d:toothPath(o),fill:'url(#enamel)',stroke:'#cbbfa8','stroke-width':2.5},g);
+ const sx=o.x+o.w*.22;o.shine=el('path',{d:o.row==='up'?`M${sx} ${o.gy+20}V${o.bot-22}`:`M${sx} ${o.gy-20}V${o.top+22}`,stroke:'#fff','stroke-width':5,'stroke-linecap':'round',opacity:.8},g);
+ o.bad=el('g',{},g);
+ el('path',{d:toothPath(o),fill:'url(#badG)',stroke:'#5c4628','stroke-width':2.5},o.bad);
+ el('path',{d:`M${o.cx-6} ${o.row==='up'?o.gy+18:o.gy-18}l10 ${o.row==='up'?18:-18}l-8 ${o.row==='up'?14:-14}l9 ${o.row==='up'?16:-16}`,stroke:'#3d2a12','stroke-width':3,fill:'none','stroke-linejoin':'round'},o.bad);
+ el('circle',{cx:o.cx+o.w*.18,cy:o.fy,r:8,fill:'#3d2a12'},o.bad);
+ o.tartar=el('g',{},g);
+ el('ellipse',{cx:o.cx,cy:o.ty,rx:o.w*.44,ry:13,fill:'#d6b44e',stroke:'#a98a2c','stroke-width':2},o.tartar);
+ el('ellipse',{cx:o.cx-o.w*.18,cy:o.ty+(o.row==='up'?12:-12),rx:8,ry:7,fill:'#ccaa45'},o.tartar);
+ el('ellipse',{cx:o.cx+o.w*.2,cy:o.ty+(o.row==='up'?9:-9),rx:6,ry:5,fill:'#e0c062'},o.tartar);
+ o.cav=el('path',{fill:'#3a2414'},g);
+ o.hole=el('g',{},g);o.holeA=el('circle',{r:17,fill:'#4d535a',stroke:'#2e3338','stroke-width':3},o.hole);o.holeB=el('circle',{r:8,fill:'#363b41'},o.hole);
+ o.drops=el('g',{},g);
+ o.fill=el('circle',{r:17,'stroke-width':2.5},g);
+ o.haze=el('path',{d:toothPath(o),fill:'#8fa4ad',opacity:.62},g);
+ o.pocket=el('ellipse',{cx:o.cx,cy:o.row==='up'?o.gy-12:o.gy+12,rx:o.w*.6,ry:20,fill:'#d8283f',stroke:'#a5132a','stroke-width':3,class:'pocket'},pg);
+ o.gap=el('ellipse',{cx:o.cx,cy:o.row==='up'?o.gy+2:o.gy-2,rx:o.w*.3,ry:9,fill:'#c2283f'},pg);
+}
+function setFeature(o,fx,fy){
+ o.fx=fx;o.fy2=fy;
+ o.cav.setAttribute('d',`M${fx-11},${fy-3}q5-10 13-6q8 4 4 12q-5 8-13 4q-8-3-4-10z`);
+ o.holeA.setAttribute('cx',fx);o.holeA.setAttribute('cy',fy);o.holeB.setAttribute('cx',fx);o.holeB.setAttribute('cy',fy);
+ o.fill.setAttribute('cx',fx);o.fill.setAttribute('cy',fy);
+ o.drops.innerHTML='';[[-18,-14,6],[16,-8,5],[4,18,7],[-14,14,4]].forEach(([dx,dy,r])=>el('circle',{cx:fx+dx,cy:fy+dy,r,fill:'#7fd0ff',stroke:'#3d9ad6','stroke-width':1.5},o.drops));
+}
+
+/* ================= GAME STATE ================= */
+let S=null,P=null,playing=false,xrayOn=false;
+function genProblems(n){
+ const presets={1:['tartar'],2:['cavity'],3:['gum','tartar'],4:['extraction','cavity'],5:['cavity','hidden']};
+ let list=presets[n];
+ if(!list){const k=2+Math.floor(Math.random()*3);list=[];let ex=false;
+  for(let i=0;i<k;i++){let t=pick(['tartar','cavity','cavity','gum','extraction','tartar']);if(t==='extraction'){if(ex)t='cavity';ex=true}list.push(t)}
+  if(Math.random()<.5)list[list.length-1]='hidden';}
+ const idx=shuffle([...Array(16).keys()]);
+ return list.map((t,k)=>{const type=t==='hidden'?'cavity':t;return{type,tooth:idx[k],steps:STEPS[type],stage:0,prog:0,done:false,hidden:t==='hidden'}});
+}
+function complaint(pr){
+ if(pr.some(p=>p.type==='extraction'))return 'Yksi hammas on tosi kipeä ja se heiluu.';
+ if(pr.some(p=>p.type==='cavity'))return 'Minun hammastani särkee.';
+ if(pr.some(p=>p.type==='gum'))return 'Ikeniäni kirvelee.';
+ return 'Tulin hammastarkastukseen.';
+}
+function newPatient(){
+ const n=SAVE.patients+1;
+ const adult=Math.random()<.25;const nm=adult?pick(ADULTS):pick(KIDS);const sk=pick(SKINS);
+ P={name:nm[0],style:nm[1],skin:sk[0],lip:sk[1],hair:(nm[1]==='elder'||nm[1]==='elderm')?'#dcdcdc':pick(HAIRS)};
+ S={n,phase:'exam',mistakes:0,polish:0,polishSpark:0,teeth:[...Array(16)].map(()=>({examined:false,numb:false,removed:false,prob:null})),problems:genProblems(n)};
+ buildMouth(P);
+ S.problems.forEach((pr,k)=>{S.teeth[pr.tooth].prob=k;const o=T[pr.tooth];
+  if(pr.hidden)setFeature(o,o.x+12,o.fy);else setFeature(o,o.cx+rnd(-5,5),o.fy)});
+ setMood('worried');
+ const pw=$('#patient');pw.classList.remove('arrive');void pw.offsetWidth;pw.classList.add('arrive');
+ $('#pname').textContent=P.name;
+ selectTool(null,true);
+ renderAll();
+ say(`Hei! Olen ${P.name}. ${complaint(S.problems)} Valitse peili ja tutki kaikki hampaat.`,{force:true});
+ clearHint();
+}
+let moodTimer=null;
+function baseMood(){return S&&(S.phase==='polish'||S.phase==='done')?'happy':'worried'}
+function setMood(m,ms){clearTimeout(moodTimer);$('#avatar').innerHTML=avatarSVG(P,m);if(ms)moodTimer=setTimeout(()=>{$('#avatar').innerHTML=avatarSVG(P,baseMood())},ms)}
+
+/* ================= RENDER ================= */
+const show=(e,v)=>{e.style.display=v?'':'none'};
+function renderTooth(i){
+ const o=T[i],st=S.teeth[i],pr=st.prob!=null?S.problems[st.prob]:null;
+ [o.bad,o.tartar,o.cav,o.hole,o.drops,o.fill,o.pocket,o.gap].forEach(e=>show(e,false));
+ o.cav.style.opacity=o.hole.style.opacity=o.drops.style.opacity=o.fill.style.opacity=o.tartar.style.opacity=o.pocket.style.opacity='';
+ show(o.haze,!st.examined);
+ o.base.setAttribute('fill',st.numb?'url(#numbG)':'url(#enamel)');
+ if(st.removed){show(o.g,false);show(o.gap,true);return}
+ if(!pr||!st.examined)return;
+ const need=pr.done?1:(TOOL[pr.steps[pr.stage]].need||1),p=Math.min(1,pr.prog/need);
+ if(pr.type==='tartar'&&!pr.done){show(o.tartar,true);o.tartar.style.opacity=1-p*.9}
+ if(pr.type==='gum'&&!pr.done){show(o.pocket,true);o.pocket.style.opacity=1-p*.85}
+ if(pr.type==='extraction'){show(o.bad,true)}
+ if(pr.type==='cavity'&&(!pr.hidden||xrayOn)){
+  const s=pr.done?5:pr.stage;
+  if(s===0)show(o.cav,true);
+  if(s===1){show(o.cav,true);o.cav.style.opacity=1-p;show(o.hole,true);o.hole.style.opacity=p}
+  if(s===2){show(o.hole,true);show(o.drops,true);o.drops.style.opacity=1-p}
+  if(s===3){show(o.hole,true);show(o.fill,true);o.fill.style.opacity=p;softFill(o)}
+  if(s===4){show(o.fill,true);softFill(o);o.fill.setAttribute('stroke-dasharray',p>0?'4 4':'')}
+  if(s===5){show(o.fill,true);o.fill.setAttribute('fill','#fbf8ef');o.fill.setAttribute('stroke','#e4dcc8');o.fill.removeAttribute('stroke-dasharray')}
+ }
+}
+function softFill(o){o.fill.setAttribute('fill','#c9d3db');o.fill.setAttribute('stroke','#9eacb7')}
+function renderChart(){
+ const ul=$('#chartList');ul.innerHTML='';
+ const add=(label,steps,stage,done,tooth,sub)=>{const li=document.createElement('li');if(done)li.className='done';
+  li.innerHTML=`<span class="lbl">${label}</span>`+(sub?`<span class="sub">${sub}</span>`:'')+`<span class="steps">${steps.map((s,j)=>`<span class="st ${j<stage||done?'ok':(j===stage?'now':'')}">${iconSVG(s)}</span>`).join('')}</span>`;
+  li.addEventListener('click',()=>{SFX.click();if(tooth!=null)pulseTooth(tooth)});ul.appendChild(li)};
+ if(S.phase==='exam'){const c=S.teeth.filter(t=>t.examined).length;add('Tutki hampaat',['peili'],0,false,null,`${c} / 16 hammasta tutkittu`);return}
+ add('Tutkimus',['peili'],1,true);
+ S.problems.forEach(pr=>{if(pr.hidden)add('Särkevä hammas?',['rontgen'],0,false,null,'Ota röntgenkuva');else add(LABEL[pr.type],pr.steps,pr.stage,pr.done,pr.tooth)});
+ add('Lopuksi harjaus',['harja'],S.phase==='done'?1:0,S.phase==='done',null);
+}
+function renderAll(){for(let i=0;i<16;i++)renderTooth(i);renderChart()}
+
+/* effects */
+function sparkle(x,y,size,color){const g=el('g',{transform:`translate(${x} ${y}) scale(${size||1})`},fxLayer);
+ el('path',{d:'M0-16L4.5-4.5L16 0L4.5 4.5L0 16L-4.5 4.5L-16 0L-4.5-4.5Z',fill:color||'#ffe27a',stroke:'#fff','stroke-width':2,class:'spark'},g);setTimeout(()=>g.remove(),850)}
+function burst(o){for(let k=0;k<5;k++)setTimeout(()=>sparkle(o.cx+rnd(-o.w/2,o.w/2),o.cy+rnd(-o.h/2,o.h/2),rnd(.7,1.3)),k*90)}
+function pulseTooth(i){const o=T[i];hintLayer.innerHTML='';el('circle',{cx:o.cx,cy:o.cy,r:Math.max(o.w,o.h)/2+16,class:'hintring'},hintLayer);setTimeout(()=>{if(!hinted)hintLayer.innerHTML=''},2600)}
+function confetti(){const cols=['#ff7457','#1fa896','#ffc23d','#57a8ff','#ff6f9a'];for(let i=0;i<46;i++){const d=document.createElement('div');d.className='conf';d.style.left=rnd(0,100)+'vw';d.style.background=pick(cols);d.style.animationDuration=rnd(1.8,3.2)+'s';d.style.animationDelay=rnd(0,.6)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+function tween(ms,fn,done){const t0=performance.now();(function st(t){const p=Math.min(1,(t-t0)/ms);fn(p);if(p<1)requestAnimationFrame(st);else if(done)done()})(t0)}
+
+/* ================= TRAY ================= */
+const tray=$('#tray'),btn={};
+TOOLS.forEach(t=>{const b=document.createElement('button');b.className='tool';b.setAttribute('aria-pressed','false');b.innerHTML=iconSVG(t.id)+`<span>${t.name}</span>`;
+ b.addEventListener('click',()=>{if(!playing)return;ac();SFX.click();clearHint();selectTool(t.id)});tray.appendChild(b);btn[t.id]=b});
+function selectTool(id,silent){
+ S&&(S.tool=id);TOOLS.forEach(t=>btn[t.id].setAttribute('aria-pressed',String(t.id===id)));
+ if(!id||silent)return;
+ $('#cursor').innerHTML=iconSVG(id);
+ if(id==='rontgen'){doXray();return}
+ say(TOOL[id].say);
+}
+
+/* ================= X-RAY ================= */
+function doXray(){
+ if(S.phase==='exam'){say('Tutki ensin kaikki hampaat peilillä. Sitten voit ottaa röntgenkuvan.');return}
+ if(xrayOn)return;
+ xrayOn=true;svg.classList.add('xray');$('#xrayLabel').hidden=false;SFX.xray();renderAll();
+ say('Röntgenkuva otetaan. Pysy ihan paikallasi!',{force:true});
+ setTimeout(()=>{
+  const h=S.problems.filter(p=>p.hidden);
+  xrayOn=false;svg.classList.remove('xray');$('#xrayLabel').hidden=true;
+  h.forEach(p=>{p.hidden=false;burst(T[p.tooth])});renderAll();
+  if(h.length){SFX.found();say('Röntgenkuvassa näkyi piilossa oleva reikä hampaiden välissä! '+NEED_MSG.ruisku,{force:true});pulseTooth(h[0].tooth)}
+  else say('Röntgenkuvassa kaikki näyttää hyvältä.',{force:true});
+ },2600);
+}
+
+/* ================= INPUT ================= */
+const cursor=$('#cursor'),ring=$('#ring'),ringArc=$('#ringArc');
+let act=null;
+function toSvg(x,y){const pt=svg.createSVGPoint();pt.x=x;pt.y=y;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+function tipScreen(){const off=act.ptype==='mouse'?0:-55;return{x:act.x+off,y:act.y+off}}
+function placeCursor(){if(!act||!S.tool)return;const tp=tipScreen(),ti=tipOf(S.tool),s=120/64;cursor.style.transform=`translate(${tp.x-ti[0]*s}px,${tp.y-ti[1]*s}px)`}
+svg.addEventListener('pointerdown',e=>{
+ if(!playing)return;e.preventDefault();ac();clearHint();
+ if(!S.tool){say('Valitse ensin työkalu alhaalta tarjottimelta.');showHint(true);return}
+ try{svg.setPointerCapture(e.pointerId)}catch(err){}
+ act={id:e.pointerId,ptype:e.pointerType,x:e.clientX,y:e.clientY,move:0,msg:false,mistake:false};
+ if(S.tool==='rontgen'){doXray();act=null;return}
+ cursor.innerHTML=iconSVG(S.tool);cursor.hidden=false;placeCursor();
+});
+svg.addEventListener('pointermove',e=>{if(!act||e.pointerId!==act.id)return;act.move+=Math.hypot(e.clientX-act.x,e.clientY-act.y);act.x=e.clientX;act.y=e.clientY;placeCursor()});
+function endAct(e){if(!act||(e&&e.pointerId!==act.id))return;act=null;cursor.hidden=true;cursor.classList.remove('buzz');ring.hidden=true;T.forEach(o=>{if(!S.teeth[T.indexOf(o)].removed)o.g.removeAttribute('transform')});lastAct=performance.now()}
+svg.addEventListener('pointerup',endAct);svg.addEventListener('pointercancel',endAct);svg.addEventListener('lostpointercapture',endAct);
+document.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+function msgOnce(text){if(act.msg)return;act.msg=true;say(text)}
+function hitTooth(p){let best=null,bd=1e9;T.forEach((o,i)=>{if(S.teeth[i].removed)return;
+ const top=o.top-(o.row==='up'?50:12),bot=o.bot+(o.row==='down'?50:12);
+ if(Math.abs(p.x-o.cx)<o.w/2+6&&p.y>top&&p.y<bot){const d=Math.abs(p.x-o.cx)+Math.abs(p.y-o.cy)*.3;if(d<bd){bd=d;best=i}}});return best}
+function ringShow(p,x,y){ring.hidden=false;ring.style.transform=`translate(${x}px,${y}px)`;ringArc.setAttribute('stroke-dashoffset',String(251*(1-Math.min(1,p))))}
+
+function applyTool(dt,move,want,now){
+ const tool=S.tool,tp=tipScreen(),p=toSvg(tp.x,tp.y);
+ let ringP=null;cursor.classList.remove('buzz');
+ if(S.phase==='done')return;
+ if(tool==='peili'){
+  if(S.phase!=='exam')return;
+  let changed=false;
+  T.forEach((o,i)=>{const st=S.teeth[i];if(st.examined)return;
+   if(Math.abs(p.x-o.cx)<o.w/2+34&&Math.abs(p.y-o.cy)<o.h/2+40){st.examined=true;changed=true;sparkle(o.cx,o.cy,.6,'#dff3fb');
+    const pr=st.prob!=null?S.problems[st.prob]:null;if(pr&&!pr.hidden){SFX.found();burst(o)}else SFX.step()}});
+  if(changed){renderAll();if(S.teeth.every(t=>t.examined))examDone()}
+  return;
+ }
+ if(S.phase==='exam'){msgOnce('Tutki ensin kaikki hampaat peilillä. Harmaat hampaat ovat vielä tutkimatta.');showHint(true);return}
+ if(tool==='harja'){
+  if(S.phase!=='polish'){msgOnce('Hampaat harjataan lopuksi, kun kaikki muu on hoidettu.');return}
+  const inside=((p.x-500)/380)**2+((p.y-310)/230)**2<1;
+  if(inside&&move>0){S.polish+=move;S.polishSpark+=move;want.brush=Math.min(1,move/(dt*500));
+   if(S.polishSpark>90){S.polishSpark=0;sparkle(p.x+rnd(-30,30),p.y+rnd(-20,20),rnd(.6,1.1))}}
+  ringP=S.polish/TOOL.harja.need;ringShow(ringP,tp.x,tp.y);
+  if(S.polish>=TOOL.harja.need)finishPatient();
+  return;
+ }
+ if(S.phase==='polish'){msgOnce('Kaikki on hoidettu! Ota hammasharja ja harjaa hampaat.');showHint(true);return}
+ const ti=hitTooth(p);
+ if(ti==null){if(tool==='imu')want.suction=.6;return}
+ const st=S.teeth[ti],o=T[ti],pr=st.prob!=null?S.problems[st.prob]:null;
+ if(!pr||pr.done){if(tool==='imu'){want.suction=.6;return}msgOnce(pr&&pr.done?'Tämä hammas on jo hoidettu. Hyvä!':'Tämä hammas on terve! Katso hoitolistasta, mitä pitää vielä hoitaa.');return}
+ if(pr.hidden){if(tool==='imu'){want.suction=.6;return}msgOnce('Tämä hammas näyttää terveeltä. Röntgenkuva näyttää hampaan sisälle.');return}
+ const need=pr.steps[pr.stage];
+ if(tool!==need){
+  if((tool==='pora'||tool==='pihdit')&&need==='ruisku'){ouch();return}
+  if(tool==='imu'){want.suction=.6;return}
+  msgOnce('Ei vielä tällä. '+NEED_MSG[need]);SFX.oops&&!act.oopsed&&(act.oopsed=true,SFX.oops());return;
+ }
+ const T0=TOOL[tool];
+ if(T0.mode==='rub'){pr.prog+=move;if(T0.sound)want[T0.sound]=Math.min(1,move/(dt*500))}
+ else{pr.prog+=dt;if(T0.sound)want[T0.sound]=1}
+ if(tool==='pora')cursor.classList.add('buzz');
+ if(tool==='pihdit')o.g.setAttribute('transform',`rotate(${Math.sin(now*.035)*7} ${o.cx} ${o.gy})`);
+ if(tool==='huuhtelu'&&Math.random()<.25)sparkle(p.x+rnd(-20,20),p.y+rnd(-20,20),.5,'#7fd0ff');
+ if(tool==='valo'&&Math.random()<.2)sparkle(p.x+rnd(-15,15),p.y+rnd(-15,15),.5,'#9cc9ff');
+ ringP=pr.prog/T0.need;ringShow(ringP,tp.x,tp.y);
+ renderTooth(ti);
+ if(pr.prog>=T0.need)completeStep(pr);
+}
+function ouch(){
+ if(act.mistake)return;act.mistake=true;S.mistakes++;
+ setMood('ouch',1600);svg.classList.remove('shake');void svg.getBoundingClientRect();svg.classList.add('shake');SFX.oops();
+ say('Ai! Sattuu! Muista puuduttaa hammas ensin ruiskulla.',{force:true});
+ btn.ruisku.classList.add('hint');hinted=true;
+}
+function completeStep(pr){
+ const done=pr.steps[pr.stage],o=T[pr.tooth],st=S.teeth[pr.tooth];
+ pr.stage++;pr.prog=0;ring.hidden=true;
+ if(done==='ruisku')st.numb=true;
+ if(pr.stage>=pr.steps.length){
+  pr.done=true;st.numb=false;SFX.ding();burst(o);setMood('happy',1400);
+  if(pr.type==='extraction'){SFX.pop();const dir=o.row==='up'?1:-1;act&&(act.msg=true);
+   tween(700,q=>{o.g.setAttribute('transform',`translate(0 ${dir*q*260}) rotate(${q*25*dir} ${o.cx} ${o.cy})`);o.g.style.opacity=1-q},()=>{st.removed=true;renderTooth(pr.tooth)})}
+  renderAll();
+  const left=S.problems.filter(p=>!p.done);
+  if(!left.length){S.phase='polish';setMood('happy');renderChart();say(`${pick(PRAISE)} ${AFTER[done]} Kaikki on hoidettu. Lopuksi harjaa hampaat kiiltäviksi hammasharjalla.`,{force:true})}
+  else if(left.every(p=>p.hidden))say(`${pick(PRAISE)} ${AFTER[done]} Mutta potilaan hammasta särkee vielä. Ota röntgenkuva!`,{force:true});
+  else say(`${pick(PRAISE)} ${AFTER[done]} Katso hoitolistasta, mitä seuraavaksi.`,{force:true});
+ }else{
+  SFX.ding();sparkle(o.fx,o.fy2,1);renderAll();
+  say(`${AFTER[done]} ${NEED_MSG[pr.steps[pr.stage]]}`,{force:true});
+ }
+ if(act)act.msg=true;
+}
+function examDone(){
+ S.phase='treat';SFX.ding();renderAll();
+ const vis=S.problems.filter(p=>!p.hidden).length,hid=S.problems.some(p=>p.hidden);
+ let t;
+ if(vis===1)t='Löysit yhden hoidettavan asian! Katso hoitolistaa.';
+ else if(vis>1)t=`Löysit ${vis} hoidettavaa asiaa! Katso hoitolistaa.`;
+ else t='Hampaat näyttävät hyviltä.';
+ if(hid)t+=vis?' Potilaan hammasta särkee kuitenkin. Ota myös röntgenkuva!':' Mutta potilaan hammasta särkee. Ota röntgenkuva!';
+ say(t,{force:true});
+ if(act)act.msg=true;
+}
+function finishPatient(){
+ S.phase='done';act=null;cursor.hidden=true;ring.hidden=true;syncLoops({});
+ SFX.win();confetti();setMood('happy');renderChart();
+ for(let k=0;k<12;k++)setTimeout(()=>sparkle(rnd(250,750),rnd(150,470),rnd(.8,1.4)),k*70);
+ const stars=S.mistakes===0?3:S.mistakes===1?2:1;
+ const sticker=pick(STICKERS);SAVE.patients++;SAVE.stickers.push(sticker);persist();updateCount();
+ const tip=pick(TIPS);
+ setTimeout(()=>{
+  $('#doneAvatar').innerHTML=avatarSVG(P,'happy');
+  $('#doneStars').innerHTML=[0,1,2].map(i=>`<span class="${i<stars?'on':'off'}">★</span>`).join('');
+  $('#doneText').textContent=stars===3?`${P.name} ei pelännyt yhtään. Sait tarran!`:'Muista puudutus ensi kerralla. Sait tarran!';
+  $('#doneSticker').textContent=sticker;
+  $('#doneTip').innerHTML='<b>Hammasvinkki:</b> '+tip;
+  $('#doneScreen').hidden=false;
+  say(`Kiitos, hammaslääkäri! Nyt hampaani ovat terveet. ${tip}`,{force:true});
+ },900);
+}
+$('#nextBtn').addEventListener('click',()=>{SFX.click();$('#doneScreen').hidden=true;newPatient()});
+
+/* ================= HINTS ================= */
+let lastAct=performance.now(),hinted=false;
+function nextNeed(){
+ if(!S)return null;
+ if(S.phase==='exam')return{tool:'peili'};
+ if(S.phase==='treat'){const h=S.problems.find(p=>p.hidden);if(h)return{tool:'rontgen'};const p=S.problems.find(p=>!p.done);if(p)return{tool:p.steps[p.stage],tooth:p.tooth}}
+ if(S.phase==='polish')return{tool:'harja'};
+ return null;
+}
+function showHint(force){
+ const nn=nextNeed();if(!nn)return;hinted=true;
+ TOOLS.forEach(t=>btn[t.id].classList.toggle('hint',t.id===nn.tool&&S.tool!==nn.tool));
+ if(nn.tooth!=null){hintLayer.innerHTML='';const o=T[nn.tooth];el('circle',{cx:o.cx,cy:o.cy,r:Math.max(o.w,o.h)/2+16,class:'hintring'},hintLayer)}
+ if(S.tool===nn.tool&&!force&&nn.tooth==null&&S.phase==='exam'){const o=T[S.teeth.findIndex(t=>!t.examined)];if(o){hintLayer.innerHTML='';el('circle',{cx:o.cx,cy:o.cy,r:Math.max(o.w,o.h)/2+16,class:'hintring'},hintLayer)}}
+}
+function clearHint(){hinted=false;lastAct=performance.now();TOOLS.forEach(t=>btn[t.id].classList.remove('hint'));if(hintLayer)hintLayer.innerHTML=''}
+function hintCheck(now){if(!playing||!S||hinted||act||S.phase==='done'||xrayOn)return;const delay=S.n<=3?4500:9000;if(now-lastAct>delay)showHint()}
+
+/* ================= LOOP ================= */
+let lastT=performance.now();
+function frame(t){
+ const dt=Math.min(.05,(t-lastT)/1000);lastT=t;const want={};
+ if(act&&playing&&S&&S.tool&&!xrayOn){applyTool(dt,act.move,want,t);act&&(act.move=0)}
+ syncLoops(want);hintCheck(t);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= START / ALBUM ================= */
+function updateCount(){$('#starCount').textContent=SAVE.stickers.length}
+updateCount();
+if(SAVE.patients>0)$('#startInfo').textContent=`Olet hoitanut jo ${SAVE.patients} potilasta. Peli puhuu suomea, joten laita ääni päälle.`;
+$('#startBtn').addEventListener('click',()=>{ac();SFX.click();pickVoice();$('#startScreen').hidden=true;playing=true;newPatient()});
+$('#albumBtn').addEventListener('click',()=>{SFX.click();
+ $('#albumText').textContent=SAVE.stickers.length?`Olet kerännyt ${SAVE.stickers.length} tarraa.`:'Hoida potilaita, niin saat tarroja.';
+ $('#albumGrid').innerHTML=SAVE.stickers.map(s=>`<span>${s}</span>`).join('');$('#albumScreen').hidden=false});
+$('#albumClose').addEventListener('click',()=>{SFX.click();$('#albumScreen').hidden=true});
+// preview patient behind the start screen
+P={name:'',style:'tails',skin:SKINS[0][0],lip:SKINS[0][1],hair:HAIRS[1]};
+S={n:1,phase:'exam',mistakes:0,polish:0,teeth:[...Array(16)].map(()=>({examined:true,numb:false,removed:false,prob:null})),problems:[]};
+buildMouth(P);renderAll();setMood('happy');
+})();
+</script>
+
+</body>
+</html>
